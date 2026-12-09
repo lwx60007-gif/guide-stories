@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#BF0000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>导览小故事 · 每日预习</title>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --bar-bg: rgba(250, 248, 245, 0.95);
+      --audio-bg: #F3EFE8;
+      --border: #E7E2DA;
+      --red: #BF0000;
+      --red-soft: rgba(191, 0, 0, 0.08);
+      --text: #1C1917;
+      --muted: #78716C;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "BiauKai", Georgia, serif;
+      --story-size: 17px;
+      --story-font: var(--font-sans);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #EFECE6;
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--bg);
+      box-shadow: 0 0 24px rgba(28, 25, 23, 0.06);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--bar-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .top-row {
+      height: 42px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(231, 226, 218, 0.65);
+      gap: 6px;
+    }
+
+    .batch-tabs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .batch-tabs::-webkit-scrollbar { display: none; }
+
+    .batch-pill {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .batch-pill.active {
+      background: var(--red);
+      border-color: var(--red);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .batch-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--red);
+      display: inline-block;
+    }
+    .batch-pill.active .batch-dot { background: #FFD4D4; }
+
+    .tool-icons { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+
+    .icon-btn {
+      width: 34px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:active { background: rgba(28, 25, 23, 0.06); }
+    .icon-btn.active { color: var(--red); background: var(--red-soft); }
+
+    .day-row {
+      height: 40px;
+      padding: 0 8px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      align-items: center;
+    }
+
+    .day-pill {
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+      line-height: 1.1;
+      transition: all 0.15s ease;
+    }
+
+    .day-pill .wk { font-size: 10px; color: var(--muted); }
+    .day-pill .dt { font-size: 12px; font-weight: 600; margin-top: 1px; }
+
+    .day-pill.is-today:not(.active) {
+      border-color: rgba(191, 0, 0, 0.45);
+      background: rgba(191, 0, 0, 0.03);
+    }
+
+    .day-pill.active { background: var(--red); color: #FFFFFF; }
+    .day-pill.active .wk { color: rgba(255, 255, 255, 0.85); }
+
+    .read-dot {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--red);
+      opacity: 0;
+    }
+    .day-pill.is-read .read-dot { opacity: 1; }
+    .day-pill.active.is-read .read-dot { background: #FFFFFF; }
+
+    .reader-main { padding: 14px 16px 28px; flex: 1; }
+
+    .meta-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .date-label { color: var(--red); font-weight: 700; letter-spacing: 0.2px; }
+    .word-meta { color: var(--muted); font-size: 12px; }
+
+    .monday-badge {
+      font-size: 11px;
+      color: var(--red);
+      background: var(--red-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+      margin-left: 6px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .story-title {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.35;
+      font-weight: 700;
+      font-family: var(--story-font);
+      color: var(--text);
+    }
+
+    .title-star {
+      flex-shrink: 0;
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 6px;
+      font-size: 15px;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .title-star.starred {
+      color: var(--red);
+      border-color: rgba(191, 0, 0, 0.35);
+      background: var(--red-soft);
+    }
+
+    .audio-bar {
+      height: 40px;
+      background: var(--audio-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 8px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .audio-bar.hidden { display: none; }
+
+    .audio-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .audio-btn.play-btn { background: var(--red); color: #FFFFFF; border-radius: 50%; }
+    .audio-btn:active { opacity: 0.75; }
+
+    .audio-time {
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .audio-seek {
+      flex: 1;
+      min-width: 50px;
+      height: 4px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: #DDD6CB;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+    .audio-seek::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--red);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+
+    .audio-pill {
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .audio-pill.active {
+      color: var(--red);
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .story-body {
+      font-family: var(--story-font);
+      font-size: var(--story-size);
+      line-height: 1.82;
+      color: var(--text);
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .story-body p { margin: 0 0 0.95em 0; text-align: justify; }
+    .story-body p:last-child { margin-bottom: 0; }
+
+    .end-actions {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .action-btn {
+      height: 36px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .action-btn.done {
+      border-color: rgba(191, 0, 0, 0.4);
+      background: var(--red-soft);
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    .pager-row {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pager-btn {
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .pager-btn:disabled { opacity: 0.35; cursor: default; }
+    .pager-btn span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .pwa-tip {
+      margin-top: 14px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--audio-bg);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pwa-tip button { border: none; background: transparent; color: var(--muted); font-size: 14px; cursor: pointer; padding: 0 2px; }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 25, 23, 0.36);
+      z-index: 40;
+      display: none;
+    }
+    .backdrop.open { display: block; }
+
+    .archive-sheet {
+      position: fixed;
+      top: 44px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 20px);
+      max-width: 460px;
+      max-height: 65vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(28, 25, 23, 0.14);
+      z-index: 50;
+      padding: 10px 12px;
+      display: none;
+    }
+    .archive-sheet.open { display: block; }
+
+    .month-group-title { font-size: 11px; font-weight: 700; color: var(--muted); margin: 6px 0 4px; }
+
+    .week-item {
+      padding: 9px 10px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 13px;
+      border: 1px solid transparent;
+    }
+    .week-item:hover { background: var(--bg); }
+    .week-item.active {
+      background: var(--red-soft);
+      border-color: rgba(191, 0, 0, 0.25);
+      color: var(--red);
+      font-weight: 600;
+    }
+    .week-tag {
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--audio-bg);
+      color: var(--muted);
+      margin-left: 6px;
+    }
+    .week-item.active .week-tag { background: var(--red); color: #fff; }
+
+    .drawer-sheet {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      height: 78vh;
+      background: var(--bg);
+      border-radius: 14px 14px 0 0;
+      box-shadow: 0 -8px 30px rgba(28, 25, 23, 0.16);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+    }
+    .drawer-sheet.open { display: flex; }
+
+    .drawer-top {
+      padding: 10px 12px 8px;
+      background: var(--surface);
+      border-radius: 14px 14px 0 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .search-input {
+      flex: 1;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 0 10px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--red); }
+
+    .drawer-tabs { display: flex; gap: 6px; }
+    .drawer-tab {
+      flex: 1;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .drawer-tab.active { background: var(--red); border-color: var(--red); color: #FFFFFF; }
+
+    .drawer-list { flex: 1; overflow-y: auto; padding: 8px 12px 20px; }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .result-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .result-date { font-size: 11px; color: var(--red); font-weight: 600; margin-right: 6px; }
+    .result-snippet {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    mark {
+      background: rgba(191, 0, 0, 0.14);
+      color: var(--red);
+      padding: 0 2px;
+      border-radius: 2px;
+      font-weight: 600;
+    }
+
+    .aa-popover {
+      position: fixed;
+      top: 46px;
+      right: max(10px, calc(50% - 230px));
+      width: 248px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(28, 25, 23, 0.15);
+      z-index: 50;
+      padding: 12px;
+      display: none;
+    }
+    .aa-popover.open { display: block; }
+    .aa-group { margin-bottom: 10px; }
+    .aa-group:last-child { margin-bottom: 0; }
+    .aa-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .aa-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .aa-options.two { grid-template-columns: repeat(2, 1fr); }
+    .aa-btn {
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .aa-btn.active {
+      background: var(--red-soft);
+      border-color: var(--red);
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: rgba(28, 25, 23, 0.9);
+      color: #FFFFFF;
+      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 20px;
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="sticky-header">
+      <div class="top-row">
+        <div class="batch-tabs" id="batchTabs"></div>
+        <div class="tool-icons">
+          <button class="icon-btn" id="btnSearch" title="搜索往期">🔍</button>
+          <button class="icon-btn" id="btnFavDrawer" title="我的收藏">☆</button>
+          <button class="icon-btn" id="btnAa" title="字号与字体">Aa</button>
+        </div>
+      </div>
+      <div class="day-row" id="dayRow"></div>
+    </header>
+
+    <main class="reader-main" id="readerMain">
+      <div class="empty-state" id="loadingState">正在加载故事库…</div>
+
+      <div id="storyContent" style="display:none;">
+        <div class="meta-line">
+          <div>
+            <span class="date-label" id="dateLabel"></span>
+            <span class="monday-badge" id="mondayBadge" style="display:none;">周一闭馆 · 明日预习</span>
+          </div>
+          <div class="word-meta" id="wordMeta"></div>
+        </div>
+
+        <div class="title-row">
+          <h1 class="story-title" id="storyTitle"></h1>
+          <button class="title-star" id="btnTitleStar" title="收藏本篇">☆</button>
+        </div>
+
+        <div class="audio-bar hidden" id="audioBar">
+          <button class="audio-btn play-btn" id="btnPlay" title="播放 / 暂停">
+            <svg id="iconPlay" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="iconPause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+          <button class="audio-btn" id="btnNextAudio" title="下一首（切至下一天并播放）">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <span class="audio-time" id="audioTime">00:00 / 00:00</span>
+          <input class="audio-seek" id="audioSeek" type="range" min="0" max="100" value="0" step="0.1" />
+          <button class="audio-pill" id="btnLoop" title="单篇循环">🔁</button>
+          <button class="audio-pill" id="btnSpeed" title="播放倍速">1.0x</button>
+        </div>
+
+        <article class="story-body" id="storyBody"></article>
+
+        <div class="end-actions">
+          <button class="action-btn" id="btnMarkRead">✓ 标记已预习</button>
+          <button class="action-btn" id="btnBottomStar">☆ 加入收藏</button>
+          <button class="action-btn" id="btnShare">🔗 分享本篇</button>
+        </div>
+
+        <div class="pager-row">
+          <button class="pager-btn" id="btnPrevDay"><span>← 上一篇</span><span class="t" id="prevTitle"></span></button>
+          <button class="pager-btn" id="btnNextDay"><span class="t" id="nextTitle"></span><span>下一篇 →</span></button>
+        </div>
+
+        <div class="pwa-tip" id="pwaTip">
+          <span>💡 建议点右上角「收藏」或「添加到主屏幕」，下次值班秒开不走丢</span>
+          <button id="btnCloseTip" title="关闭提示">×</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="backdrop" id="backdrop"></div>
+  <div class="archive-sheet" id="archiveSheet"></div>
+
+  <div class="drawer-sheet" id="drawerSheet">
+    <div class="drawer-top">
+      <div class="search-bar">
+        <input class="search-input" id="searchInput" type="search" placeholder="输入标题或正文关键词秒搜..." />
+        <button class="icon-btn" id="btnCloseDrawer" style="width:auto;padding:0 8px;font-size:13px;color:var(--muted);">取消</button>
+      </div>
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" id="tabAllStories">全部往期</button>
+        <button class="drawer-tab" id="tabFavStories">★ 我的收藏</button>
+      </div>
+    </div>
+    <div class="drawer-list" id="drawerList"></div>
+  </div>
+
+  <div class="aa-popover" id="aaPopover">
+    <div class="aa-group">
+      <div class="aa-label">正文字号</div>
+      <div class="aa-options">
+        <button class="aa-btn" data-size="17px">标准</button>
+        <button class="aa-btn" data-size="20px">大字</button>
+        <button class="aa-btn" data-size="23px">特大</button>
+      </div>
+    </div>
+    <div class="aa-group">
+      <div class="aa-label">字体风格</div>
+      <div class="aa-options two">
+        <button class="aa-btn" data-font="sans">清晰黑体</button>
+        <button class="aa-btn" data-font="kai">书卷楷体</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <audio id="audioPlayer" preload="none"></audio>
+
+  <script>
+    const LS_KEY = "guide_stories_state_v1";
+    const CACHE_KEY = "guide_stories_data_cache_v1";
+    const SHORT_WK_MAP = { "星期二": "周二", "星期三": "周三", "星期四": "周四", "星期五": "周五", "星期六": "周六", "星期日": "周日", "星期一": "周一" };
+
+    const defaultState = {
+      readDates: [],
+      favDates: [],
+      fontSize: "17px",
+      fontFamily: "sans",
+      speed: 1.0,
+      loop: false,
+      hideTip: false
+    };
+    let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem(LS_KEY) || "{}"));
+    function saveState() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+    let STORIES = [];
+    let WEEKS = [];
+    let TODAY_ISO = "";
+    let IS_MONDAY_CLOSED = false;
+    let activeBatch = "";
+    let activeDate = "";
+    let drawerMode = "all";
+
+    const audioEl = document.getElementById("audioPlayer");
+    const speeds = [1.0, 1.25, 0.85];
+
+    function localIsoDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function parseHash() {
+      const h = location.hash.replace(/^#/, "");
+      const params = new URLSearchParams(h);
+      return { week: params.get("week"), date: params.get("date") };
+    }
+
+    function buildWeeks(stories) {
+      const now = new Date();
+      TODAY_ISO = localIsoDate(now);
+      const isMonday = now.getDay() === 1;
+      const targetDate = new Date(now);
+      if (isMonday) targetDate.setDate(targetDate.getDate() + 1);
+      const targetIso = localIsoDate(targetDate);
+
+      const batchMap = new Map();
+      for (const s of stories) {
+        if (!batchMap.has(s.week_batch)) batchMap.set(s.week_batch, []);
+        batchMap.get(s.week_batch).push(s);
+      }
+
+      const sortedBatches = Array.from(batchMap.keys()).sort().reverse();
+      let currentBatch = sortedBatches.find(b => batchMap.get(b).some(s => s.schedule_date === targetIso));
+      if (!currentBatch && sortedBatches.length) {
+        currentBatch = sortedBatches.find(b => {
+          const list = batchMap.get(b);
+          return list[0].schedule_date <= targetIso && list[list.length - 1].schedule_date >= targetIso;
+        }) || sortedBatches[0];
+      }
+
+      const currentIdx = sortedBatches.indexOf(currentBatch);
+      WEEKS = sortedBatches.map((b, idx) => {
+        const list = batchMap.get(b);
+        const first = list[0].schedule_date;
+        const last = list[list.length - 1].schedule_date;
+        const short = `${Number(first.slice(5, 7))}/${first.slice(8, 10)}-${last.slice(8, 10)}`;
+        const month = `${first.slice(0, 4)}年 ${Number(first.slice(5, 7))}月`;
+        const isCurrent = b === currentBatch;
+        const isPreview = currentIdx > 0 && idx < currentIdx;
+        return {
+          week_batch: b,
+          short,
+          month,
+          is_current: isCurrent,
+          is_preview: isPreview,
+          label: isPreview ? "下周预习" : (isCurrent ? "本周当值" : "往期")
+        };
+      });
+
+      const { week, date } = parseHash();
+      if (date && stories.some(s => s.schedule_date === date)) {
+        const found = stories.find(s => s.schedule_date === date);
+        activeBatch = found.week_batch;
+        activeDate = date;
+      } else if (week && batchMap.has(week)) {
+        activeBatch = week;
+        activeDate = batchMap.get(week)[0].schedule_date;
+      } else {
+        activeBatch = currentBatch || (sortedBatches[0] || "");
+        const list = batchMap.get(activeBatch) || [];
+        const exact = list.find(s => s.schedule_date === targetIso);
+        if (exact) {
+          activeDate = exact.schedule_date;
+          IS_MONDAY_CLOSED = isMonday;
+        } else if (list.length) {
+          activeDate = list[0].schedule_date;
+        }
+      }
+    }
+
+    function getStoriesByBatch(batch) {
+      return STORIES.filter(s => s.week_batch === batch);
+    }
+
+    function getCurrentStory() {
+      return STORIES.find(s => s.schedule_date === activeDate) || STORIES[0];
+    }
+
+    function applyTypography() {
+      document.documentElement.style.setProperty("--story-size", state.fontSize);
+      document.documentElement.style.setProperty(
+        "--story-font",
+        state.fontFamily === "kai" ? "var(--font-kai)" : "var(--font-sans)"
+      );
+      document.querySelectorAll("#aaPopover .aa-btn[data-size]").forEach(b => {
+        b.classList.toggle("active", b.dataset.size === state.fontSize);
+      });
+      document.querySelectorAll("#aaPopover .aa-btn[data-font]").forEach(b => {
+        b.classList.toggle("active", b.dataset.font === state.fontFamily);
+      });
+    }
+
+    function renderBatchTabs() {
+      const container = document.getElementById("batchTabs");
+      const currentWeek = WEEKS.find(w => w.is_current);
+      const previewWeeks = WEEKS.filter(w => w.is_preview);
+      const latestPreview = previewWeeks[0];
+      const isArchiveSelected = activeBatch !== currentWeek?.week_batch && activeBatch !== latestPreview?.week_batch;
+
+      let html = "";
+      if (currentWeek) {
+        html += `<button class="batch-pill ${activeBatch === currentWeek.week_batch ? "active" : ""}" data-batch="${currentWeek.week_batch}">本周 ${currentWeek.short}</button>`;
+      }
+      if (latestPreview) {
+        const unreadPreview = getStoriesByBatch(latestPreview.week_batch).some(s => !state.readDates.includes(s.schedule_date));
+        html += `<button class="batch-pill ${activeBatch === latestPreview.week_batch ? "active" : ""}" data-batch="${latestPreview.week_batch}">下周预习 ${latestPreview.short}${unreadPreview ? '<span class="batch-dot"></span>' : ""}</button>`;
+      }
+      html += `<button class="batch-pill ${isArchiveSelected ? "active" : ""}" id="btnArchive">历周 ▾</button>`;
+      container.innerHTML = html;
+
+      container.querySelectorAll(".batch-pill[data-batch]").forEach(btn => {
+        btn.addEventListener("click", () => switchBatch(btn.dataset.batch));
+      });
+      document.getElementById("btnArchive").addEventListener("click", openArchive);
+    }
+
+    function renderDayRow() {
+      const row = document.getElementById("dayRow");
+      const list = getStoriesByBatch(activeBatch);
+      row.innerHTML = list.map(s => {
+        const isActive = s.schedule_date === activeDate;
+        const isToday = s.schedule_date === TODAY_ISO;
+        const isRead = state.readDates.includes(s.schedule_date);
+        const shortWk = SHORT_WK_MAP[s.weekday] || s.weekday;
+        const dayNum = String(Number(s.schedule_date.slice(8, 10)));
+        return `
+          <button class="day-pill ${isActive ? "active" : ""} ${isToday ? "is-today" : ""} ${isRead ? "is-read" : ""}" data-date="${s.schedule_date}">
+            <span class="wk">${shortWk}</span>
+            <span class="dt">${dayNum}</span>
+            <span class="read-dot"></span>
+          </button>
+        `;
+      }).join("");
+
+      row.querySelectorAll(".day-pill").forEach(btn => {
+        btn.addEventListener("click", () => selectDate(btn.dataset.date, false));
+      });
+    }
+
+    function updateMediaSession(s) {
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: s.title,
+          artist: s.date_label,
+          album: "导览小故事"
+        });
+        navigator.mediaSession.setActionHandler("play", () => { audioEl.play(); updatePlayIcon(true); });
+        navigator.mediaSession.setActionHandler("pause", () => { audioEl.pause(); updatePlayIcon(false); });
+        navigator.mediaSession.setActionHandler("nexttrack", () => document.getElementById("btnNextAudio").click());
+      }
+    }
+
+    function renderStory() {
+      const s = getCurrentStory();
+      if (!s) return;
+      document.getElementById("loadingState").style.display = "none";
+      document.getElementById("storyContent").style.display = "block";
+
+      const totalChars = s.word_count || s.paragraphs.join("").length;
+      const estMin = Math.max(1, Math.round((totalChars / 220) * 10) / 10);
+
+      document.getElementById("dateLabel").textContent = s.date_label;
+      document.getElementById("mondayBadge").style.display = (IS_MONDAY_CLOSED && s.schedule_date !== TODAY_ISO) ? "inline-block" : "none";
+      document.getElementById("wordMeta").textContent = `${totalChars} 字 · 约 ${estMin} 分钟`;
+      document.getElementById("storyTitle").textContent = s.title;
+
+      const isFav = state.favDates.includes(s.schedule_date);
+      const starBtn = document.getElementById("btnTitleStar");
+      starBtn.textContent = isFav ? "★" : "☆";
+      starBtn.classList.toggle("starred", isFav);
+
+      const bottomStar = document.getElementById("btnBottomStar");
+      bottomStar.textContent = isFav ? "★ 已收藏" : "☆ 加入收藏";
+      bottomStar.classList.toggle("done", isFav);
+
+      const isRead = state.readDates.includes(s.schedule_date);
+      const readBtn = document.getElementById("btnMarkRead");
+      readBtn.textContent = isRead ? "✓ 已预习本篇" : "✓ 标记已预习";
+      readBtn.classList.toggle("done", isRead);
+
+      document.getElementById("storyBody").innerHTML = s.paragraphs.map(p => `<p>${p}</p>`).join("");
+
+      const audioBar = document.getElementById("audioBar");
+      if (!s.has_audio) {
+        audioBar.classList.add("hidden");
+        audioEl.pause();
+        audioEl.removeAttribute("src");
+        audioEl.dataset.date = "";
+      } else {
+        audioBar.classList.remove("hidden");
+        if (audioEl.dataset.date !== s.schedule_date) {
+          audioEl.pause();
+          audioEl.src = `./audio/${s.schedule_date}.mp3?v=${s.word_count}_${s.audio_duration_sec || 0}`;
+          audioEl.dataset.date = s.schedule_date;
+          audioEl.playbackRate = state.speed;
+          audioEl.loop = state.loop;
+          document.getElementById("audioSeek").value = 0;
+          const durText = s.audio_duration_sec ? fmtTime(s.audio_duration_sec) : "00:00";
+          document.getElementById("audioTime").textContent = `00:00 / ${durText}`;
+          updatePlayIcon(false);
+        }
+        updateMediaSession(s);
+      }
+
+      const list = getStoriesByBatch(activeBatch);
+      const idx = list.findIndex(item => item.schedule_date === activeDate);
+      const prev = idx > 0 ? list[idx - 1] : null;
+      const next = idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null;
+
+      document.getElementById("btnPrevDay").disabled = !prev;
+      document.getElementById("btnNextDay").disabled = !next;
+      document.getElementById("prevTitle").textContent = prev ? (SHORT_WK_MAP[prev.weekday] || prev.weekday) : "";
+      document.getElementById("nextTitle").textContent = next ? (SHORT_WK_MAP[next.weekday] || next.weekday) : "";
+
+      if (state.hideTip) document.getElementById("pwaTip").style.display = "none";
+    }
+
+    function updatePlayIcon(playing) {
+      document.getElementById("iconPlay").style.display = playing ? "none" : "block";
+      document.getElementById("iconPause").style.display = playing ? "block" : "none";
+    }
+
+    function updateAudioControls() {
+      document.getElementById("btnLoop").classList.toggle("active", state.loop);
+      document.getElementById("btnSpeed").textContent = `${state.speed}x`;
+      audioEl.loop = state.loop;
+      audioEl.playbackRate = state.speed;
+    }
+
+    function markRead(dateStr, silent) {
+      if (!dateStr || state.readDates.includes(dateStr)) return;
+      state.readDates.push(dateStr);
+      saveState();
+      renderDayRow();
+      renderBatchTabs();
+      if (dateStr === activeDate) renderStory();
+      if (!silent) showToast("已标记本篇为「已预习」");
+    }
+
+    function toggleRead(dateStr) {
+      if (state.readDates.includes(dateStr)) {
+        state.readDates = state.readDates.filter(d => d !== dateStr);
+        showToast("已取消「已预习」标记");
+      } else {
+        state.readDates.push(dateStr);
+        showToast("已标记为「已预习」");
+      }
+      saveState();
+      renderDayRow();
+      renderBatchTabs();
+      renderStory();
+    }
+
+    function toggleFav(dateStr) {
+      if (state.favDates.includes(dateStr)) {
+        state.favDates = state.favDates.filter(d => d !== dateStr);
+        showToast("已移出收藏");
+      } else {
+        state.favDates.push(dateStr);
+        showToast("已加入我的收藏");
+      }
+      saveState();
+      renderStory();
+    }
+
+    function switchBatch(batch) {
+      activeBatch = batch;
+      const list = getStoriesByBatch(batch);
+      if (list.some(s => s.schedule_date === TODAY_ISO)) {
+        activeDate = TODAY_ISO;
+      } else if (list.length) {
+        activeDate = list[0].schedule_date;
+      }
+      audioEl.pause();
+      updatePlayIcon(false);
+      renderBatchTabs();
+      renderDayRow();
+      renderStory();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function selectDate(dateStr, autoPlayAudio) {
+      const target = STORIES.find(s => s.schedule_date === dateStr);
+      if (!target) return;
+      activeBatch = target.week_batch;
+      activeDate = dateStr;
+      renderBatchTabs();
+      renderDayRow();
+      renderStory();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (autoPlayAudio && target.has_audio) {
+        audioEl.play().then(() => updatePlayIcon(true)).catch(() => showToast("语音加载中或网络异常"));
+      }
+    }
+
+    document.getElementById("btnPlay").addEventListener("click", () => {
+      if (audioEl.paused) {
+        audioEl.play().then(() => updatePlayIcon(true)).catch(() => showToast("语音加载失败，请检查网络"));
+      } else {
+        audioEl.pause();
+        updatePlayIcon(false);
+      }
+    });
+
+    document.getElementById("btnNextAudio").addEventListener("click", () => {
+      const list = getStoriesByBatch(activeBatch).filter(s => s.has_audio);
+      if (!list.length) return;
+      const idx = list.findIndex(s => s.schedule_date === activeDate);
+      const nextIdx = idx >= 0 && idx < list.length - 1 ? idx + 1 : 0;
+      if (nextIdx === 0 && idx === list.length - 1) showToast("已回到本周首篇");
+      selectDate(list[nextIdx].schedule_date, true);
+    });
+
+    document.getElementById("btnLoop").addEventListener("click", () => {
+      state.loop = !state.loop;
+      saveState();
+      updateAudioControls();
+      showToast(state.loop ? "已开启：单篇循环播放" : "已关闭：播完本篇即停");
+    });
+
+    document.getElementById("btnSpeed").addEventListener("click", () => {
+      const i = (speeds.indexOf(state.speed) + 1) % speeds.length;
+      state.speed = speeds[i];
+      saveState();
+      updateAudioControls();
+    });
+
+    audioEl.addEventListener("loadedmetadata", () => {
+      document.getElementById("audioTime").textContent = `00:00 / ${fmtTime(audioEl.duration)}`;
+    });
+
+    audioEl.addEventListener("timeupdate", () => {
+      if (!audioEl.duration) return;
+      document.getElementById("audioSeek").value = (audioEl.currentTime / audioEl.duration) * 100;
+      document.getElementById("audioTime").textContent = `${fmtTime(audioEl.currentTime)} / ${fmtTime(audioEl.duration)}`;
+    });
+
+    document.getElementById("audioSeek").addEventListener("input", (e) => {
+      if (!audioEl.duration) return;
+      audioEl.currentTime = (Number(e.target.value) / 100) * audioEl.duration;
+    });
+
+    audioEl.addEventListener("ended", () => {
+      markRead(activeDate, true);
+      if (!state.loop) {
+        updatePlayIcon(false);
+        audioEl.currentTime = 0;
+        document.getElementById("audioSeek").value = 0;
+        showToast("本篇听读完成，已点亮预习标记");
+      }
+    });
+
+    audioEl.addEventListener("error", () => {
+      updatePlayIcon(false);
+      showToast("语音加载失败，离线仅可阅读文字");
+    });
+
+    function closeAllOverlays() {
+      document.getElementById("backdrop").classList.remove("open");
+      document.getElementById("archiveSheet").classList.remove("open");
+      document.getElementById("drawerSheet").classList.remove("open");
+      document.getElementById("aaPopover").classList.remove("open");
+      document.getElementById("btnAa").classList.remove("active");
+    }
+    document.getElementById("backdrop").addEventListener("click", closeAllOverlays);
+
+    function openArchive() {
+      closeAllOverlays();
+      const sheet = document.getElementById("archiveSheet");
+      const months = [...new Set(WEEKS.map(w => w.month))];
+      sheet.innerHTML = months.map(m => {
+        const items = WEEKS.filter(w => w.month === m).map(w => {
+          const list = getStoriesByBatch(w.week_batch);
+          const readCnt = list.filter(s => state.readDates.includes(s.schedule_date)).length;
+          return `
+            <div class="week-item ${w.week_batch === activeBatch ? "active" : ""}" data-batch="${w.week_batch}">
+              <div><span>${w.short}</span><span class="week-tag">${w.label}</span></div>
+              <span style="font-size:12px;color:var(--muted);">已读 ${readCnt}/${list.length}</span>
+            </div>
+          `;
+        }).join("");
+        return `<div class="month-group-title">${m}</div>${items}`;
+      }).join("");
+
+      sheet.querySelectorAll(".week-item").forEach(el => {
+        el.addEventListener("click", () => { closeAllOverlays(); switchBatch(el.dataset.batch); });
+      });
+      document.getElementById("backdrop").classList.add("open");
+      sheet.classList.add("open");
+    }
+
+    function openDrawer(mode) {
+      closeAllOverlays();
+      drawerMode = mode;
+      document.getElementById("tabAllStories").classList.toggle("active", mode === "all");
+      document.getElementById("tabFavStories").classList.toggle("active", mode === "fav");
+      document.getElementById("backdrop").classList.add("open");
+      document.getElementById("drawerSheet").classList.add("open");
+      renderDrawerList();
+      if (mode === "all") setTimeout(() => document.getElementById("searchInput").focus(), 60);
+    }
+
+    function renderDrawerList() {
+      const q = document.getElementById("searchInput").value.trim();
+      const base = drawerMode === "fav"
+        ? STORIES.filter(s => state.favDates.includes(s.schedule_date))
+        : [...STORIES].reverse();
+
+      const filtered = q
+        ? base.filter(s => s.title.includes(q) || s.paragraphs.some(p => p.includes(q)))
+        : base;
+
+      const listEl = document.getElementById("drawerList");
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="text-align:center;padding:40px 0;color:var(--muted);font-size:13px;">${drawerMode === "fav" ? "还没有收藏过故事，点击标题旁 ☆ 即可加入" : "没有找到匹配的故事"}</div>`;
+        return;
+      }
+
+      const hl = (txt) => {
+        if (!q) return txt;
+        const esc = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return txt.replace(new RegExp(esc, "g"), m => `<mark>${m}</mark>`);
+      };
+
+      listEl.innerHTML = filtered.map(s => {
+        const fullText = s.paragraphs.join(" ");
+        let snippet = fullText;
+        if (q) {
+          const pos = fullText.indexOf(q);
+          if (pos > 16) snippet = "…" + fullText.slice(pos - 14);
+        }
+        const isFav = state.favDates.includes(s.schedule_date);
+        const shortWk = SHORT_WK_MAP[s.weekday] || s.weekday;
+        return `
+          <div class="result-card" data-date="${s.schedule_date}">
+            <div class="result-head">
+              <div><span class="result-date">${s.schedule_date} ${shortWk}</span>${hl(s.title)}</div>
+              <span style="font-size:12px;color:var(--muted);">${s.has_audio ? "🔊 " : ""}${isFav ? "★" : ""}</span>
+            </div>
+            <div class="result-snippet">${hl(snippet)}</div>
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll(".result-card").forEach(card => {
+        card.addEventListener("click", () => { closeAllOverlays(); selectDate(card.dataset.date, false); });
+      });
+    }
+
+    document.getElementById("btnSearch").addEventListener("click", () => openDrawer("all"));
+    document.getElementById("btnFavDrawer").addEventListener("click", () => openDrawer("fav"));
+    document.getElementById("btnCloseDrawer").addEventListener("click", closeAllOverlays);
+    document.getElementById("tabAllStories").addEventListener("click", () => openDrawer("all"));
+    document.getElementById("tabFavStories").addEventListener("click", () => openDrawer("fav"));
+    document.getElementById("searchInput").addEventListener("input", renderDrawerList);
+
+    document.getElementById("btnAa").addEventListener("click", () => {
+      const pop = document.getElementById("aaPopover");
+      const opening = !pop.classList.contains("open");
+      closeAllOverlays();
+      if (opening) {
+        document.getElementById("backdrop").classList.add("open");
+        pop.classList.add("open");
+        document.getElementById("btnAa").classList.add("active");
+      }
+    });
+
+    document.querySelectorAll("#aaPopover .aa-btn[data-size]").forEach(btn => {
+      btn.addEventListener("click", () => { state.fontSize = btn.dataset.size; saveState(); applyTypography(); });
+    });
+
+    document.querySelectorAll("#aaPopover .aa-btn[data-font]").forEach(btn => {
+      btn.addEventListener("click", () => { state.fontFamily = btn.dataset.font; saveState(); applyTypography(); });
+    });
+
+    document.getElementById("btnTitleStar").addEventListener("click", () => toggleFav(activeDate));
+    document.getElementById("btnBottomStar").addEventListener("click", () => toggleFav(activeDate));
+    document.getElementById("btnMarkRead").addEventListener("click", () => toggleRead(activeDate));
+    document.getElementById("btnShare").addEventListener("click", () => {
+      const s = getCurrentStory();
+      const url = `${location.origin}${location.pathname}#week=${s.week_batch}&date=${s.schedule_date}`;
+      navigator.clipboard?.writeText(`${s.date_label}《${s.title}》\n${url}`).catch(() => {});
+      showToast("已复制本篇直达链接，可粘贴发群");
+    });
+
+    document.getElementById("btnPrevDay").addEventListener("click", () => {
+      const list = getStoriesByBatch(activeBatch);
+      const idx = list.findIndex(s => s.schedule_date === activeDate);
+      if (idx > 0) { audioEl.pause(); selectDate(list[idx - 1].schedule_date, false); }
+    });
+    document.getElementById("btnNextDay").addEventListener("click", () => {
+      const list = getStoriesByBatch(activeBatch);
+      const idx = list.findIndex(s => s.schedule_date === activeDate);
+      if (idx >= 0 && idx < list.length - 1) { audioEl.pause(); selectDate(list[idx + 1].schedule_date, false); }
+    });
+
+    document.getElementById("btnCloseTip").addEventListener("click", () => {
+      state.hideTip = true;
+      saveState();
+      document.getElementById("pwaTip").style.display = "none";
+    });
+
+    window.addEventListener("scroll", () => {
+      if (activeDate && (window.innerHeight + window.scrollY) >= document.body.offsetHeight - 40) {
+        markRead(activeDate, true);
+      }
+    });
+
+    window.addEventListener("hashchange", () => {
+      const { week, date } = parseHash();
+      if (date && STORIES.some(s => s.schedule_date === date)) selectDate(date, false);
+      else if (week) switchBatch(week);
+    });
+
+    async function init() {
+      applyTypography();
+      updateAudioControls();
+
+      let payload = null;
+      try {
+        const res = await fetch(`./data/stories.json?t=${Date.now()}`);
+        if (res.ok) {
+          payload = await res.json();
+          localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+        }
+      } catch (e) {}
+
+      if (!payload) {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) payload = JSON.parse(cached);
+      }
+
+      if (!payload || !payload.stories || !payload.stories.length) {
+        document.getElementById("loadingState").textContent = "暂无故事数据，请先运行 publish.py 导入每周稿件。";
+        return;
+      }
+
+      STORIES = payload.stories.sort((a, b) => a.schedule_date.localeCompare(b.schedule_date));
+      buildWeeks(STORIES);
+      renderBatchTabs();
+      renderDayRow();
+      renderStory();
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

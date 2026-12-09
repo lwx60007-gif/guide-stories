@@ -1,0 +1,10 @@
+{
+  "name": "导览小故事",
+  "short_name": "导览故事",
+  "description": "馆内导览员每日小故事预习与音频伴读",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#BF0000",
+  "lang": "zh-CN"
+}
